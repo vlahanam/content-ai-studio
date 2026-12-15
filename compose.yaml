@@ -1,0 +1,22 @@
+name: content-ai-studio
+
+services:
+  app:
+    build:
+      context: .
+      target: runtime
+    init: true
+    ports:
+      - "127.0.0.1:${PORT:-3001}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+
+  test:
+    profiles: [test]
+    build:
+      context: .
+      target: test

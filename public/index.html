@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Lưu video, ảnh, Reels và Story công khai trên Instagram bằng liên kết.">
+  <meta name="theme-color" content="#f8f5ff">
+  <title>Content AI Studio — Tải video và ảnh Instagram</title>
+  <link rel="stylesheet" href="/assets/icons/style.css">
+  <link rel="stylesheet" href="/assets/font/400.css">
+  <link rel="stylesheet" href="/assets/font/500.css">
+  <link rel="stylesheet" href="/assets/font/600.css">
+  <link rel="stylesheet" href="/assets/font/700.css">
+  <link rel="stylesheet" href="/assets/font/800.css">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a href="/" class="brand" aria-label="Content AI Studio, trang chủ">
+        <span class="brand-icon"><i class="ph ph-instagram-logo" aria-hidden="true"></i></span>
+        <span>Content AI <span class="brand-accent">Studio</span></span>
+      </a>
+      <nav aria-label="Điều hướng chính">
+        <a class="current" href="#tai-xuong">Tải xuống</a>
+        <a href="#huong-dan">Hướng dẫn</a>
+        <a href="#cau-hoi">Câu hỏi</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="tai-xuong" aria-labelledby="hero-title">
+      <div class="decoration" aria-hidden="true">
+        <span class="floating-icon float-photo"><i class="ph ph-image"></i></span>
+        <span class="floating-icon float-video"><i class="ph ph-play"></i></span>
+        <span class="floating-icon float-link"><i class="ph ph-link-simple"></i></span>
+        <span class="sparkle sparkle-left">✦</span>
+        <span class="sparkle sparkle-right">✧</span>
+        <span class="sparkle sparkle-bottom">✦</span>
+      </div>
+      <div class="shell hero-inner">
+        <h1 id="hero-title">Tải nội dung <span>Instagram</span></h1>
+        <p class="hero-description">Lưu video, ảnh, Reels và Story yêu thích về thiết bị của bạn.<br class="desktop-break"> Chỉ cần một đường liên kết.</p>
+
+        <div class="downloader">
+          <div class="type-picker" role="group" aria-label="Loại nội dung">
+            <button type="button" data-mode="video" aria-pressed="true"><i class="ph ph-video-camera" aria-hidden="true"></i> Video</button>
+            <button type="button" data-mode="photo" aria-pressed="false"><i class="ph ph-image" aria-hidden="true"></i> Ảnh</button>
+            <button type="button" data-mode="reel" aria-pressed="false"><i class="ph ph-film-strip" aria-hidden="true"></i> Reels</button>
+            <button type="button" data-mode="story" aria-pressed="false"><i class="ph ph-circle-dashed" aria-hidden="true"></i> Story</button>
+            <button type="button" data-mode="igtv" aria-pressed="false"><i class="ph ph-television" aria-hidden="true"></i> IGTV</button>
+          </div>
+          <form id="download-form" novalidate>
+            <div class="form-row">
+              <div class="input-group">
+                <i class="ph ph-link-simple" aria-hidden="true"></i>
+                <label for="instagram-url" class="visually-hidden">Liên kết video Instagram</label>
+                <input id="instagram-url" name="url" type="url" inputmode="url" autocomplete="off" spellcheck="false" maxlength="2048" placeholder="Dán liên kết video Instagram vào đây">
+                <button class="paste" type="button" id="paste-button"><i class="ph ph-clipboard-text" aria-hidden="true"></i><span>Dán</span></button>
+              </div>
+              <button class="submit" type="submit"><i class="ph ph-download-simple" aria-hidden="true"></i><span>Tải xuống</span></button>
+            </div>
+            <p id="form-status" class="form-status" role="status" hidden></p>
+          </form>
+          <div id="results" class="results" aria-live="polite" hidden></div>
+        </div>
+
+        <ul class="hero-benefits" aria-label="Đặc điểm">
+          <li><i class="ph ph-check-circle" aria-hidden="true"></i> Miễn phí</li>
+          <li><i class="ph ph-shield-check" aria-hidden="true"></i> Không cần đăng nhập</li>
+          <li><i class="ph ph-device-mobile" aria-hidden="true"></i> Dùng trên mọi thiết bị</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section shell" id="tinh-nang" aria-labelledby="features-title">
+      <div class="section-heading">
+        <h2 id="features-title">Bạn muốn tải gì?</h2>
+      </div>
+      <div class="features">
+        <a href="#tai-xuong" class="feature violet" data-select="video">
+          <span class="feature-icon"><i class="ph ph-video-camera" aria-hidden="true"></i></span>
+          <i class="ph ph-arrow-up-right card-arrow" aria-hidden="true"></i>
+          <h3>Video</h3>
+          <p>Lưu video từ bài viết và video IGTV còn khả dụng.</p>
+        </a>
+        <a href="#tai-xuong" class="feature rose" data-select="photo">
+          <span class="feature-icon"><i class="ph ph-image" aria-hidden="true"></i></span>
+          <i class="ph ph-arrow-up-right card-arrow" aria-hidden="true"></i>
+          <h3>Ảnh</h3>
+          <p>Lưu ảnh từ bài viết hoặc album công khai.</p>
+        </a>
+        <a href="#tai-xuong" class="feature blue" data-select="reel">
+          <span class="feature-icon"><i class="ph ph-film-strip" aria-hidden="true"></i></span>
+          <i class="ph ph-arrow-up-right card-arrow" aria-hidden="true"></i>
+          <h3>Reels</h3>
+          <p>Giữ lại những thước phim ngắn bạn muốn xem lại.</p>
+        </a>
+        <a href="#tai-xuong" class="feature orange" data-select="story">
+          <span class="feature-icon"><i class="ph ph-circle-dashed" aria-hidden="true"></i></span>
+          <i class="ph ph-arrow-up-right card-arrow" aria-hidden="true"></i>
+          <h3>Story</h3>
+          <p>Lưu tin công khai khi nội dung còn khả dụng.</p>
+        </a>
+      </div>
+    </section>
+
+    <section class="guide section" id="huong-dan" aria-labelledby="guide-title">
+      <div class="shell">
+        <div class="section-heading">
+          <h2 id="guide-title">Cách tải nội dung Instagram</h2>
+          <p>Ba bước để lưu nội dung về điện thoại hoặc máy tính.</p>
+        </div>
+        <ol class="steps">
+          <li><span class="step-icon"><i class="ph ph-copy" aria-hidden="true"></i></span><h3>Sao chép liên kết</h3><p>Trong Instagram, mở nội dung bạn muốn lưu, chọn Chia sẻ rồi chọn Sao chép liên kết.</p></li>
+          <li><span class="step-icon"><i class="ph ph-clipboard-text" aria-hidden="true"></i></span><h3>Dán liên kết</h3><p>Quay lại Content AI Studio và dán liên kết vào ô tải xuống.</p></li>
+          <li><span class="step-icon"><i class="ph ph-download-simple" aria-hidden="true"></i></span><h3>Lưu về thiết bị</h3><p>Nhấn Tải xuống rồi chọn ảnh hoặc video bạn muốn lưu.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section shell faq" id="cau-hoi" aria-labelledby="faq-title">
+      <div class="section-heading">
+        <h2 id="faq-title">Câu hỏi thường gặp</h2>
+      </div>
+      <details>
+        <summary>Content AI Studio hỗ trợ những liên kết nào?<i class="ph ph-plus" aria-hidden="true"></i></summary>
+        <p>Bạn có thể thử liên kết bài viết, Reels, Story hoặc IGTV công khai. Kết quả phụ thuộc vào tệp mà Instagram cung cấp khi mở liên kết.</p>
+      </details>
+      <details>
+        <summary>Tôi có cần đăng nhập Instagram không?<i class="ph ph-plus" aria-hidden="true"></i></summary>
+        <p>Content AI Studio xử lý nội dung mà Instagram cho phép xem công khai. Tài khoản riêng tư và nội dung yêu cầu đăng nhập nằm ngoài phạm vi hỗ trợ.</p>
+      </details>
+      <details>
+        <summary>Vì sao liên kết công khai vẫn không tải được?<i class="ph ph-plus" aria-hidden="true"></i></summary>
+        <p>Instagram có thể giới hạn việc truy cập tệp, hoặc nội dung đã bị xóa hay hết hạn. Bạn có thể mở liên kết trong Instagram để kiểm tra bài đăng còn hiển thị hay không.</p>
+      </details>
+      <details>
+        <summary>Tệp đã tải xuống nằm ở đâu?<i class="ph ph-plus" aria-hidden="true"></i></summary>
+        <p>Tìm tệp trong mục Tải xuống của trình duyệt hoặc trong ứng dụng Tệp trên điện thoại.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <a href="/" class="brand"><span class="brand-icon"><i class="ph ph-instagram-logo" aria-hidden="true"></i></span><span>Content AI <span class="brand-accent">Studio</span></span></a>
+      <p>Chỉ lưu nội dung bạn sở hữu hoặc có quyền sử dụng.</p>
+      <a class="back-top" href="#tai-xuong">Về đầu trang <i class="ph ph-arrow-up" aria-hidden="true"></i></a>
+    </div>
+  </footer>
+</body>
+</html>
