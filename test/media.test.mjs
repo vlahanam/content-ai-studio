@@ -24,21 +24,23 @@ test('a legacy post link can resolve to a creator-scoped Reel', () => {
   assert.deepEqual(extractMedia(`
     <meta property="og:url" content="https://www.instagram.com/creator/reel/example/">
     <meta property="og:video" content="${video}">
+    <meta property="og:video:width" content="720">
+    <meta property="og:video:height" content="1280">
     <meta property="og:image" content="${photo}">
-  `, post), [{ type: 'video', url: video }]);
+  `, post), [{ type: 'video', url: video, width: 720, height: 1280 }]);
 });
 
 test('returns matching album items and skips missing video files and unrelated posts', () => {
   const data = { posts: [
     { code: 'example', carousel_media: [
-      { image_versions2: { candidates: [{ url: photo }] } },
+      { image_versions2: { candidates: [{ url: photo, width: 1080, height: 1350 }] } },
       { media_type: 2, video_versions: [{ url: video }] },
       { media_type: 2, display_url: photo }
     ] },
     { code: 'other', display_url: 'https://scontent.cdninstagram.com/other.jpg' }
   ] };
   assert.deepEqual(extractMedia(`<script type="application/json">${JSON.stringify(data)}</script>`, post), [
-    { type: 'image', url: photo }, { type: 'video', url: video }
+    { type: 'image', url: photo, width: 1080, height: 1350 }, { type: 'video', url: video }
   ]);
 });
 

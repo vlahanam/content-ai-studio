@@ -14,7 +14,22 @@ const downloadPhotoZip = document.querySelector('#download-photo-zip');
 const photoZipStatus = document.querySelector('#photo-zip-status');
 const modes = [...document.querySelectorAll('[data-mode]')];
 const labels = { video: 'video', photo: 'ảnh', reel: 'Reels' };
+const photoSizes = new Map();
+const megabytes = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 let zipRequest;
+
+new PerformanceObserver((list) => {
+  for (const { name, initiatorType, decodedBodySize, responseStatus } of list.getEntries()) {
+    const photo = photoSizes.get(name);
+    if (initiatorType !== 'img' || !photo) continue;
+    photoSizes.delete(name);
+    if (decodedBodySize <= 0 || responseStatus >= 400) continue;
+    const { media, size } = photo;
+    const mb = decodedBodySize / 1_000_000;
+    size.textContent = mb < 0.01 ? '< 0,01 MB' : `${megabytes.format(mb)} MB`;
+    size.hidden = !media.complete || !media.naturalWidth;
+  }
+}).observe({ type: 'resource' });
 
 function setStatus(message = '', isError = false) {
   status.textContent = message;
@@ -35,6 +50,7 @@ function clearFeedback() {
   input.removeAttribute('aria-invalid');
   zipRequest?.abort();
   zipRequest = undefined;
+  photoSizes.clear();
   for (const video of results.querySelectorAll('video')) {
     video.removeAttribute('src');
     video.load();
@@ -68,17 +84,39 @@ function showResults(items) {
     const kind = isVideo ? 'Video' : 'Ảnh';
     const title = items.length > 1 ? `${kind} · Tệp ${index + 1}` : kind;
 
+    const dimensions = document.createElement('span');
+    dimensions.hidden = true;
+    const metadata = document.createElement('span');
+    metadata.className = 'result-metadata';
+    metadata.append(dimensions);
+    const showDimensions = (width, height) => {
+      if (width > 0 && height > 0) {
+        dimensions.textContent = `${width} × ${height} px`;
+        dimensions.hidden = false;
+      }
+    };
+    showDimensions(item.width, item.height);
+
     const preview = document.createElement('div');
     preview.className = isVideo ? 'result-preview result-video' : 'result-preview';
     const media = document.createElement(isVideo ? 'video' : 'img');
     if (isVideo) {
       media.controls = true;
       media.playsInline = true;
-      media.preload = 'none';
+      media.preload = dimensions.hidden ? 'metadata' : 'none';
       media.setAttribute('aria-label', title);
+      media.addEventListener('resize', () => showDimensions(media.videoWidth, media.videoHeight));
     } else {
       media.alt = title;
       media.loading = 'lazy';
+      const size = document.createElement('span');
+      size.hidden = true;
+      metadata.append(size);
+      photoSizes.set(new URL(item.preview, document.baseURI).href, { media, size });
+      media.addEventListener('load', () => {
+        showDimensions(media.naturalWidth, media.naturalHeight);
+        size.hidden = !size.textContent;
+      });
     }
     const fallback = document.createElement('p');
     fallback.className = 'preview-error';
@@ -103,8 +141,13 @@ function showResults(items) {
       checkbox.dataset.number = index + 1;
       checkbox.setAttribute('aria-label', `Chọn ${title}`);
       label.append(checkbox);
+      card.addEventListener('click', (event) => {
+        if (!event.target.closest('a, label')) checkbox.click();
+      });
     }
-    label.append(title);
+    const details = document.createElement('span');
+    details.append(title, metadata);
+    label.append(details);
     const link = document.createElement('a');
     link.href = item.download;
     link.textContent = 'Tải xuống';

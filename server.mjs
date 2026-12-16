@@ -145,7 +145,10 @@ async function lookup(req, res, signal) {
     }
     json(res, 200, { items: items.map((item) => {
       const token = mediaToken(item);
-      return { type: item.type, preview: `/api/preview/${token}`, download: `/api/download/${token}` };
+      return {
+        type: item.type, width: item.width, height: item.height,
+        preview: `/api/preview/${token}`, download: `/api/download/${token}`
+      };
     }) });
   } catch {
     json(res, 502, { error: 'Không đọc được nội dung từ Instagram lúc này. Hãy thử lại sau.' });

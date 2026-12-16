@@ -11,13 +11,26 @@ export function isInstagramMedia(value) {
   }
 }
 
+function withDimensions(type, url, dimensions) {
+  const width = Number(dimensions?.width);
+  const height = Number(dimensions?.height);
+  return Number.isSafeInteger(width) && width > 0 && Number.isSafeInteger(height) && height > 0
+    ? { type, url, width, height }
+    : { type, url };
+}
+
 function mediaItem(node) {
-  const video = node.video_url ?? node.video_versions?.[0]?.url;
-  if (isInstagramMedia(video)) return { type: 'video', url: video };
+  const videoVersion = node.video_versions?.[0];
+  const video = node.video_url ?? videoVersion?.url;
+  if (isInstagramMedia(video)) {
+    return withDimensions('video', video, video === videoVersion?.url ? videoVersion : node.dimensions);
+  }
   if (node.is_video || node.media_type === 2 || node.__typename === 'GraphVideo' || video) return null;
 
-  const image = node.display_url ?? node.display_src ?? node.image_versions2?.candidates?.[0]?.url;
-  return isInstagramMedia(image) ? { type: 'image', url: image } : null;
+  const imageVersion = node.image_versions2?.candidates?.[0];
+  const image = node.display_url ?? node.display_src ?? imageVersion?.url;
+  if (!isInstagramMedia(image)) return null;
+  return withDimensions('image', image, image === imageVersion?.url ? imageVersion : node.dimensions);
 }
 
 function matchingItems(node, link) {
@@ -89,9 +102,12 @@ export function extractMedia(html, link) {
   if (page?.id !== link.id || !sameType) return [];
 
   const video = meta.get('og:video:secure_url') ?? meta.get('og:video:url') ?? meta.get('og:video');
-  if (isInstagramMedia(video)) return [{ type: 'video', url: video }];
+  if (isInstagramMedia(video)) {
+    return [withDimensions('video', video, { width: meta.get('og:video:width'), height: meta.get('og:video:height') })];
+  }
 
   const expectsVideo = video || ['reel', 'tv'].includes(link.type) || /video/i.test(meta.get('og:type') ?? '');
   const image = meta.get('og:image:secure_url') ?? meta.get('og:image');
-  return !expectsVideo && isInstagramMedia(image) ? [{ type: 'image', url: image }] : [];
+  if (expectsVideo || !isInstagramMedia(image)) return [];
+  return [withDimensions('image', image, { width: meta.get('og:image:width'), height: meta.get('og:image:height') })];
 }
