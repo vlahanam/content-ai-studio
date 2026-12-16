@@ -18,6 +18,8 @@ const staticFiles = new Map([
   ['/', 'public/index.html'],
   ['/style.css', 'public/style.css'],
   ['/app.js', 'public/app.js'],
+  ['/photo-zip.js', 'public/photo-zip.js'],
+  ['/fflate.js', 'node_modules/fflate/esm/browser.js'],
   ['/instagram.js', 'public/instagram.js']
 ]);
 const contentTypes = {
@@ -100,12 +102,12 @@ function signature(value) {
   return createHmac('sha256', tokenKey).update(value).digest();
 }
 
-function downloadPath(item) {
+function mediaToken(item) {
   const payload = Buffer.from(JSON.stringify({ ...item, expires: Date.now() + 10 * 60_000 })).toString('base64url');
-  return `/api/download/${payload}.${signature(payload).toString('base64url')}`;
+  return `${payload}.${signature(payload).toString('base64url')}`;
 }
 
-function verifyDownload(value) {
+function verifyMediaToken(value) {
   if (value.length > 8192) return null;
   const parts = value.match(/^([\w-]+)\.([\w-]{43})$/);
   if (!parts) return null;
@@ -141,7 +143,10 @@ async function lookup(req, res, signal) {
       json(res, 422, { error: 'Instagram không cung cấp tệp công khai cho liên kết này. Hãy kiểm tra nội dung còn khả dụng.' });
       return;
     }
-    json(res, 200, { items: items.map((item) => ({ type: item.type, download: downloadPath(item) })) });
+    json(res, 200, { items: items.map((item) => {
+      const token = mediaToken(item);
+      return { type: item.type, preview: `/api/preview/${token}`, download: `/api/download/${token}` };
+    }) });
   } catch {
     json(res, 502, { error: 'Không đọc được nội dung từ Instagram lúc này. Hãy thử lại sau.' });
   }
@@ -161,32 +166,60 @@ function limitDownload() {
   });
 }
 
-async function download(res, key, signal) {
-  const item = verifyDownload(key);
+async function serveMedia(req, res, key, preview, signal) {
+  const item = verifyMediaToken(key);
   if (!item) {
-    json(res, 404, { error: 'Liên kết tải đã hết hạn hoặc không hợp lệ. Hãy tìm lại nội dung.' });
+    json(res, 404, { error: 'Liên kết tệp đã hết hạn hoặc không hợp lệ. Hãy tìm lại nội dung.' });
     return;
   }
 
+  const range = preview && item.type === 'video' ? req.headers.range : undefined;
+  if (range && !/^bytes=(?:\d{1,16}-\d{0,16}|-\d{1,16})$/.test(range)) {
+    json(res, 416, { error: 'Phạm vi video không hợp lệ.' });
+    return;
+  }
   const response = await fetch(item.url, {
     redirect: 'error',
+    headers: range ? { Range: range, 'Accept-Encoding': 'identity' } : undefined,
     signal: AbortSignal.any([signal, AbortSignal.timeout(90_000)])
   });
+  const contentRange = response.headers.get('content-range');
+  if (range && response.status === 416) {
+    await response.body?.cancel();
+    if (/^bytes \*\/\d+$/.test(contentRange)) res.setHeader('Content-Range', contentRange);
+    json(res, 416, { error: 'Phạm vi video không khả dụng.' });
+    return;
+  }
+
   const type = response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase();
   const extension = extensions.get(type);
   const expectedType = item.type === 'video' ? 'video/' : 'image/';
   const length = response.headers.get('content-length');
+  const partial = response.status === 206;
+  const bounds = partial && contentRange?.match(/^bytes (\d+)-(\d+)\/(\d+)$/);
+  const encoding = response.headers.get('content-encoding');
+  const identity = !encoding || encoding === 'identity';
+  const validPartial = range && bounds && identity && Number(bounds[1]) <= Number(bounds[2])
+    && Number(bounds[2]) < Number(bounds[3]) && Number(bounds[3]) <= maxDownload
+    && (length === null || Number(length) === Number(bounds[2]) - Number(bounds[1]) + 1);
 
-  if (!response.ok || !response.body || !extension || !type.startsWith(expectedType) || Number(length) > maxDownload) {
+  if (!response.ok || !response.body || !extension || !type.startsWith(expectedType)
+      || Number(length) > maxDownload || (partial && !validPartial)) {
     await response.body?.cancel();
     json(res, 502, { error: 'Instagram không còn cung cấp tệp này hoặc tệp vượt quá dung lượng cho phép.' });
     return;
   }
-  res.writeHead(200, {
+  const headers = {
     'Content-Type': type,
-    'Content-Disposition': `attachment; filename="content-ai-studio.${extension}"`,
+    'Content-Disposition': `${preview ? 'inline' : 'attachment'}; filename="content-ai-studio.${extension}"`,
     'Cache-Control': 'private, no-store'
-  });
+  };
+  if (partial) headers['Content-Range'] = contentRange;
+  if (preview && item.type === 'video' && (partial || response.headers.get('accept-ranges') === 'bytes')) {
+    headers['Accept-Ranges'] = 'bytes';
+  }
+  if (preview && length && identity) headers['Content-Length'] = length;
+  res.writeHead(partial ? 206 : 200, headers);
   await pipeline(Readable.fromWeb(response.body), limitDownload(), res);
 }
 
@@ -209,8 +242,8 @@ const server = createServer(async (req, res) => {
     }
 
     const mediaRequest = req.method === 'POST' && path === '/api/media';
-    const downloadRequest = req.method === 'GET' && path.startsWith('/api/download/');
-    if (!mediaRequest && !downloadRequest) {
+    const fileRequest = req.method === 'GET' && path.match(/^\/api\/(download|preview)\/([^/]+)$/);
+    if (!mediaRequest && !fileRequest) {
       json(res, 404, { error: 'Không tìm thấy trang.' });
       return;
     }
@@ -223,7 +256,7 @@ const server = createServer(async (req, res) => {
     activeRequests++;
     try {
       if (mediaRequest) await lookup(req, res, controller.signal);
-      else await download(res, path.slice('/api/download/'.length), controller.signal);
+      else await serveMedia(req, res, fileRequest[2], fileRequest[1] === 'preview', controller.signal);
     } finally {
       activeRequests--;
     }

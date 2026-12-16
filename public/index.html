@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Lưu video, ảnh, Reels và Story công khai trên Instagram bằng liên kết.">
+  <meta name="description" content="Lưu video, ảnh và Reels công khai trên Instagram bằng liên kết.">
   <meta name="theme-color" content="#f8f5ff">
   <title>Content AI Studio — Tải video và ảnh Instagram</title>
   <link rel="stylesheet" href="/assets/icons/style.css">
@@ -42,15 +42,13 @@
       </div>
       <div class="shell hero-inner">
         <h1 id="hero-title">Tải nội dung <span>Instagram</span></h1>
-        <p class="hero-description">Lưu video, ảnh, Reels và Story yêu thích về thiết bị của bạn.<br class="desktop-break"> Chỉ cần một đường liên kết.</p>
+        <p class="hero-description">Lưu video, ảnh và Reels yêu thích về thiết bị của bạn.<br class="desktop-break"> Chỉ cần một đường liên kết.</p>
 
         <div class="downloader">
           <div class="type-picker" role="group" aria-label="Loại nội dung">
             <button type="button" data-mode="video" aria-pressed="true"><i class="ph ph-video-camera" aria-hidden="true"></i> Video</button>
             <button type="button" data-mode="photo" aria-pressed="false"><i class="ph ph-image" aria-hidden="true"></i> Ảnh</button>
             <button type="button" data-mode="reel" aria-pressed="false"><i class="ph ph-film-strip" aria-hidden="true"></i> Reels</button>
-            <button type="button" data-mode="story" aria-pressed="false"><i class="ph ph-circle-dashed" aria-hidden="true"></i> Story</button>
-            <button type="button" data-mode="igtv" aria-pressed="false"><i class="ph ph-television" aria-hidden="true"></i> IGTV</button>
           </div>
           <form id="download-form" novalidate>
             <div class="form-row">
@@ -60,10 +58,15 @@
                 <input id="instagram-url" name="url" type="url" inputmode="url" autocomplete="off" spellcheck="false" maxlength="2048" placeholder="Dán liên kết video Instagram vào đây">
                 <button class="paste" type="button" id="paste-button"><i class="ph ph-clipboard-text" aria-hidden="true"></i><span>Dán</span></button>
               </div>
-              <button class="submit" type="submit"><i class="ph ph-download-simple" aria-hidden="true"></i><span>Tải xuống</span></button>
+              <button class="submit" type="submit"><i class="ph ph-eye" aria-hidden="true"></i><span>Xem trước</span></button>
             </div>
             <p id="form-status" class="form-status" role="status" hidden></p>
           </form>
+          <div id="photo-actions" class="photo-actions" hidden>
+            <button id="select-all-photos" type="button" aria-controls="results">Chọn tất cả</button>
+            <button id="download-photo-zip" type="button" hidden>Tải ZIP</button>
+          </div>
+          <p id="photo-zip-status" class="form-status error" role="status"></p>
           <div id="results" class="results" aria-live="polite" hidden></div>
         </div>
 
@@ -84,7 +87,7 @@
           <span class="feature-icon"><i class="ph ph-video-camera" aria-hidden="true"></i></span>
           <i class="ph ph-arrow-up-right card-arrow" aria-hidden="true"></i>
           <h3>Video</h3>
-          <p>Lưu video từ bài viết và video IGTV còn khả dụng.</p>
+          <p>Lưu video từ bài viết công khai.</p>
         </a>
         <a href="#tai-xuong" class="feature rose" data-select="photo">
           <span class="feature-icon"><i class="ph ph-image" aria-hidden="true"></i></span>
@@ -98,12 +101,6 @@
           <h3>Reels</h3>
           <p>Giữ lại những thước phim ngắn bạn muốn xem lại.</p>
         </a>
-        <a href="#tai-xuong" class="feature orange" data-select="story">
-          <span class="feature-icon"><i class="ph ph-circle-dashed" aria-hidden="true"></i></span>
-          <i class="ph ph-arrow-up-right card-arrow" aria-hidden="true"></i>
-          <h3>Story</h3>
-          <p>Lưu tin công khai khi nội dung còn khả dụng.</p>
-        </a>
       </div>
     </section>
 
@@ -116,7 +113,7 @@
         <ol class="steps">
           <li><span class="step-icon"><i class="ph ph-copy" aria-hidden="true"></i></span><h3>Sao chép liên kết</h3><p>Trong Instagram, mở nội dung bạn muốn lưu, chọn Chia sẻ rồi chọn Sao chép liên kết.</p></li>
           <li><span class="step-icon"><i class="ph ph-clipboard-text" aria-hidden="true"></i></span><h3>Dán liên kết</h3><p>Quay lại Content AI Studio và dán liên kết vào ô tải xuống.</p></li>
-          <li><span class="step-icon"><i class="ph ph-download-simple" aria-hidden="true"></i></span><h3>Lưu về thiết bị</h3><p>Nhấn Tải xuống rồi chọn ảnh hoặc video bạn muốn lưu.</p></li>
+          <li><span class="step-icon"><i class="ph ph-download-simple" aria-hidden="true"></i></span><h3>Xem trước và tải xuống</h3><p>Nhấn Xem trước, sau đó chọn Tải xuống ở ảnh hoặc video bạn muốn lưu.</p></li>
         </ol>
       </div>
     </section>
@@ -127,7 +124,7 @@
       </div>
       <details>
         <summary>Content AI Studio hỗ trợ những liên kết nào?<i class="ph ph-plus" aria-hidden="true"></i></summary>
-        <p>Bạn có thể thử liên kết bài viết, Reels, Story hoặc IGTV công khai. Kết quả phụ thuộc vào tệp mà Instagram cung cấp khi mở liên kết.</p>
+        <p>Bạn có thể thử liên kết đến nội dung công khai trên Instagram. Kết quả phụ thuộc vào tệp mà Instagram cung cấp khi mở liên kết.</p>
       </details>
       <details>
         <summary>Tôi có cần đăng nhập Instagram không?<i class="ph ph-plus" aria-hidden="true"></i></summary>

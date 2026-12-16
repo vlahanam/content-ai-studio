@@ -1,4 +1,5 @@
 import { parseInstagramLink } from './instagram.js';
+import { createPhotoZip, PhotoZipError } from './photo-zip.js';
 
 const form = document.querySelector('#download-form');
 const input = document.querySelector('#instagram-url');
@@ -7,8 +8,13 @@ const submitButton = form.querySelector('.submit');
 const submitLabel = submitButton.querySelector('span');
 const status = document.querySelector('#form-status');
 const results = document.querySelector('#results');
+const photoActions = document.querySelector('#photo-actions');
+const selectAllPhotos = document.querySelector('#select-all-photos');
+const downloadPhotoZip = document.querySelector('#download-photo-zip');
+const photoZipStatus = document.querySelector('#photo-zip-status');
 const modes = [...document.querySelectorAll('[data-mode]')];
-const labels = { video: 'video', photo: 'ảnh', reel: 'Reels', story: 'Story', igtv: 'IGTV' };
+const labels = { video: 'video', photo: 'ảnh', reel: 'Reels' };
+let zipRequest;
 
 function setStatus(message = '', isError = false) {
   status.textContent = message;
@@ -27,28 +33,139 @@ function selectMode(mode) {
 
 function clearFeedback() {
   input.removeAttribute('aria-invalid');
+  zipRequest?.abort();
+  zipRequest = undefined;
+  for (const video of results.querySelectorAll('video')) {
+    video.removeAttribute('src');
+    video.load();
+  }
   results.replaceChildren();
   results.hidden = true;
+  updatePhotoActions();
+  photoZipStatus.textContent = '';
   setStatus();
 }
 
+function updatePhotoActions() {
+  const checkboxes = [...results.querySelectorAll('.result-select input')];
+  const selected = checkboxes.filter((checkbox) => checkbox.checked).length;
+  const busy = Boolean(zipRequest);
+  photoActions.hidden = checkboxes.length === 0;
+  selectAllPhotos.textContent = selected === checkboxes.length ? 'Bỏ chọn tất cả' : 'Chọn tất cả';
+  selectAllPhotos.disabled = busy;
+  downloadPhotoZip.hidden = selected === 0;
+  downloadPhotoZip.disabled = busy;
+  downloadPhotoZip.textContent = busy ? 'Đang tạo ZIP…' : `Tải ZIP (${selected} ảnh)`;
+  for (const checkbox of checkboxes) checkbox.disabled = busy;
+}
+
 function showResults(items) {
+  results.classList.toggle('results-album', items.length > 1);
   for (const [index, item] of items.entries()) {
-    const row = document.createElement('div');
-    row.className = 'result';
-    const label = document.createElement('span');
-    const kind = item.type === 'video' ? 'Video' : 'Ảnh';
-    label.textContent = items.length > 1 ? `${kind} · Tệp ${index + 1}` : kind;
+    const card = document.createElement('article');
+    card.className = 'result';
+    const isVideo = item.type === 'video';
+    const kind = isVideo ? 'Video' : 'Ảnh';
+    const title = items.length > 1 ? `${kind} · Tệp ${index + 1}` : kind;
+
+    const preview = document.createElement('div');
+    preview.className = isVideo ? 'result-preview result-video' : 'result-preview';
+    const media = document.createElement(isVideo ? 'video' : 'img');
+    if (isVideo) {
+      media.controls = true;
+      media.playsInline = true;
+      media.preload = 'none';
+      media.setAttribute('aria-label', title);
+    } else {
+      media.alt = title;
+      media.loading = 'lazy';
+    }
+    const fallback = document.createElement('p');
+    fallback.className = 'preview-error';
+    fallback.setAttribute('role', 'status');
+    fallback.hidden = true;
+    media.addEventListener('error', () => {
+      media.hidden = true;
+      fallback.textContent = 'Không thể hiển thị bản xem trước.';
+      fallback.hidden = false;
+    });
+    media.src = item.preview;
+    preview.append(media, fallback);
+
+    const actions = document.createElement('div');
+    actions.className = 'result-actions';
+    const label = document.createElement(isVideo ? 'span' : 'label');
+    if (!isVideo) {
+      label.className = 'result-select';
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.value = item.download;
+      checkbox.dataset.number = index + 1;
+      checkbox.setAttribute('aria-label', `Chọn ${title}`);
+      label.append(checkbox);
+    }
+    label.append(title);
     const link = document.createElement('a');
     link.href = item.download;
-    link.textContent = 'Lưu tệp';
-    link.setAttribute('aria-label', `Lưu ${label.textContent}`);
-    row.append(label, link);
-    results.append(row);
+    link.textContent = 'Tải xuống';
+    link.setAttribute('aria-label', `Tải xuống ${title}`);
+    actions.append(label, link);
+    card.append(preview, actions);
+    results.append(card);
   }
   results.hidden = false;
-  setStatus(`Tìm thấy ${items.length} tệp. Chọn tệp bạn muốn lưu.`);
+  updatePhotoActions();
+  setStatus(`Tìm thấy ${items.length} tệp.`);
 }
+
+results.addEventListener('change', (event) => {
+  if (!event.target.matches('.result-select input')) return;
+  photoZipStatus.textContent = '';
+  updatePhotoActions();
+});
+
+selectAllPhotos.addEventListener('click', () => {
+  const checkboxes = [...results.querySelectorAll('.result-select input')];
+  const select = checkboxes.some((checkbox) => !checkbox.checked);
+  for (const checkbox of checkboxes) checkbox.checked = select;
+  photoZipStatus.textContent = '';
+  updatePhotoActions();
+});
+
+downloadPhotoZip.addEventListener('click', async () => {
+  const selected = [...results.querySelectorAll('.result-select input:checked')];
+  if (zipRequest || !selected.length) return;
+  const request = new AbortController();
+  zipRequest = request;
+  photoZipStatus.textContent = '';
+  updatePhotoActions();
+
+  try {
+    const photos = selected.map(({ value, dataset }) => ({ url: value, number: dataset.number }));
+    const archive = await createPhotoZip(photos, request.signal);
+    request.signal.throwIfAborted();
+
+    const url = URL.createObjectURL(archive);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'instagram-photos.zip';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch (error) {
+    if (!request.signal.aborted) {
+      photoZipStatus.textContent = error instanceof PhotoZipError
+        ? error.message
+        : 'Không thể tạo tệp ZIP. Hãy thử lại.';
+    }
+  } finally {
+    if (zipRequest === request) {
+      zipRequest = undefined;
+      updatePhotoActions();
+    }
+  }
+});
 
 for (const button of modes) {
   button.addEventListener('click', () => selectMode(button.dataset.mode));
@@ -88,7 +205,7 @@ form.addEventListener('submit', async (event) => {
   if (!link) {
     input.setAttribute('aria-invalid', 'true');
     setStatus(input.value.trim()
-      ? 'Hãy nhập liên kết bài viết, Reels, Story hoặc IGTV hợp lệ từ Instagram.'
+      ? 'Hãy nhập liên kết hợp lệ đến nội dung trên Instagram.'
       : 'Bạn chưa nhập liên kết Instagram.', true);
     input.focus();
     return;
@@ -118,6 +235,6 @@ form.addEventListener('submit', async (event) => {
     input.readOnly = false;
     pasteButton.disabled = false;
     submitButton.disabled = false;
-    submitLabel.textContent = 'Tải xuống';
+    submitLabel.textContent = 'Xem trước';
   }
 });
